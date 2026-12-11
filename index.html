@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>2027 · 기술지원 · 이력관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.full.min.js"></script>
+<style>
+:root {
+  --cream: #F5F7FA;
+  --paper: #FFFFFF;
+  --blush: #DCE7F5;
+  --blush-soft: #EDF3FB;
+  --rose: #3B6EB5;
+  --rose-deep: #1E3A63;
+  --ink: #1E293B;
+  --ink-2: #475569;
+  --ink-3: #8392A5;
+  --line: #E2E8F0;
+  --ok: #15803D;
+  --ok-bg: #ECFDF5;
+  --warn: #B45309;
+  --warn-bg: #FFFBEB;
+  --shadow: 0 10px 30px rgba(30, 58, 99, .08);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--cream);
+  background-image: radial-gradient(120% 45% at 50% 0%, #E7EFFA 0%, #F5F7FA 55%, #F5F7FA 100%);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+  -webkit-text-size-adjust: 100%;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+button, input, select, textarea { font-family: inherit; font-size: 14px; }
+button { cursor: pointer; touch-action: manipulation; border: none; background: none; color: inherit; }
+.hidden { display: none !important; }
+
+.app {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 0 16px calc(92px + env(safe-area-inset-bottom));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+main { flex: 1 0 auto; padding-top: 16px; }
+
+/* ── Hero ── */
+.hero { padding: 24px 4px 14px; text-align: center; }
+.eyebrow {
+  margin: 0 0 8px;
+  font-size: 10.5px;
+  letter-spacing: .22em;
+  color: var(--rose);
+  font-weight: 700;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(20px, 5.2vw, 24px);
+  line-height: 1.5;
+  letter-spacing: -.01em;
+  font-weight: 700;
+  color: var(--rose-deep);
+  font-family: "Nanum Myeongjo", "AppleMyungjo", "Apple SD Gothic Neo", "Batang", serif;
+  text-wrap: balance;
+}
+h1 em { font-style: normal; color: var(--rose); font-size: .92em; padding: 0 3px; }
+.hero .sub { margin: 7px 0 0; font-size: 12px; color: var(--ink-3); letter-spacing: .02em; }
+
+/* ── Sticky Bar ── */
+.sticky {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0 -16px;
+  padding: 10px 16px 12px;
+  background: rgba(245, 247, 250, .95);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(226, 232, 240, .9);
+}
+.userrow { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ubtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 68%;
+  padding: 4px 11px 4px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--rose-deep);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.ubtn b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sstatus {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--ok);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+}
+.sum-pill {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px 8px;
+  text-align: center;
+}
+.sum-pill .lbl { display: block; font-size: 10px; color: var(--ink-3); font-weight: 600; }
+.sum-pill .val { display: block; font-size: 14px; font-weight: 800; color: var(--rose-deep); line-height: 1.3; }
+.bar { height: 4px; border-radius: 99px; background: #E2E8F0; overflow: hidden; margin-top: 8px; }
+.bar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #93B4E2, #2B5998);
+}
+
+/* ── Auth Banner ── */
+.banner {
+  margin: 26px 0;
+  padding: 36px 22px 32px;
+  border-radius: 22px;
+  text-align: center;
+  background: linear-gradient(165deg, #EDF3FB 0%, #FFFFFF 100%);
+  border: 1px solid #D5E3F4;
+  box-shadow: var(--shadow);
+}
+.banner .big {
+  margin: 0;
+  font-size: 21px;
+  color: var(--rose-deep);
+  font-family: "Nanum Myeongjo", "AppleMyungjo", "Apple SD Gothic Neo", "Batang", serif;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.banner .sub { margin: 10px 0 22px; font-size: 13px; color: var(--ink-2); line-height: 1.75; }
+.auth-box { display: flex; justify-content: center; min-height: 44px; }
+.auth-note {
+  margin-top: 20px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .75);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--ink-2);
+  text-align: left;
+  line-height: 1.65;
+}
+
+/* ── Cards & Sections ── */
+.kicker {
+  margin: 4px 0 14px;
+  text-align: center;
+  font-size: 10.5px;
+  letter-spacing: .2em;
+  color: var(--rose);
+  font-weight: 700;
+}
+.card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px 18px;
+  box-shadow: 0 4px 18px rgba(30, 58, 99, .05);
+  margin-bottom: 14px;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.card-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--rose-deep);
+  letter-spacing: .01em;
+}
+
+/* ── Inputs & Chips ── */
+.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+.field label { font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
+.input, .select, .textarea {
+  width: 100%;
+  padding: 10px 13px;
+  border: 1px solid #CBD5E1;
+  border-radius: 13px;
+  background: #fff;
+  color: var(--ink);
+  transition: border-color .15s, box-shadow .15s;
+}
+.input:focus, .select:focus, .textarea:focus {
+  outline: none;
+  border-color: var(--rose);
+  box-shadow: 0 0 0 3px rgba(59, 110, 181, .16);
+}
+.textarea { min-height: 88px; resize: vertical; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 480px) { .grid-2 { grid-template-columns: 1fr; } }
+
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 11px; }
+.chip {
+  padding: 5px 12px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  transition: .15s;
+}
+.chip.active {
+  background: var(--blush);
+  border-color: #B6CCE8;
+  color: var(--rose-deep);
+  font-weight: 700;
+}
+
+/* ── Buttons & Badges ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 13px;
+  font-size: 13px;
+  font-weight: 700;
+  transition: .15s;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #2F5EA0, #1E3A63);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(30, 58, 99, .2);
+}
+.btn-primary:active { transform: scale(.98); }
+.btn-soft {
+  background: #fff;
+  border: 1px solid #CBD5E1;
+  color: var(--rose-deep);
+}
+.btn-sm { padding: 6px 11px; font-size: 11.5px; border-radius: 99px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.b-rose { background: var(--blush-soft); color: var(--rose-deep); }
+.b-ok { background: var(--ok-bg); color: var(--ok); }
+.b-warn { background: var(--warn-bg); color: var(--warn); }
+.b-gray { background: #F1F5F9; color: var(--ink-2); }
+
+/* ── Item Rows ── */
+.item-list { display: flex; flex-direction: column; gap: 10px; }
+.item-row {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 15px;
+}
+.item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.item-title { font-weight: 700; font-size: 14px; color: var(--ink); line-height: 1.45; }
+.item-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  margin-bottom: 6px;
+}
+.item-body { font-size: 13px; color: var(--ink-2); white-space: pre-line; line-height: 1.65; }
+
+/* ── Dropzone & Table ── */
+.dropzone {
+  border: 1.5px dashed #93B4E2;
+  border-radius: 18px;
+  padding: 28px 18px;
+  text-align: center;
+  background: linear-gradient(165deg, #EDF3FB 0%, #FFFFFF 100%);
+  cursor: pointer;
+}
+.dropzone.drag { border-color: var(--rose-deep); background: #E3ECF8; }
+.dropzone h3 { font-size: 14.5px; color: var(--rose-deep); margin: 0 0 5px; }
+.dropzone p { font-size: 12px; color: var(--ink-2); margin: 0; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: #F8FAFC; color: var(--rose-deep); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+
+/* ── Segmented Control ── */
+.seg {
+  display: inline-flex;
+  background: #EEF2F6;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 3px;
+  gap: 2px;
+}
+.seg button { padding: 4px 11px; border-radius: 99px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
+.seg button.active { background: #fff; color: var(--rose-deep); box-shadow: 0 1px 4px rgba(30, 58, 99, .12); }
+
+/* ── Bottom Fixed Dock (matching Jiye's UI) ── */
+.dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+  background: rgba(245, 247, 250, .92);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line);
+}
+.dock-inner {
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.dock-btn {
+  flex: 1;
+  padding: 11px 8px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 2px 10px rgba(30, 58, 99, .06);
+  transition: .15s;
+}
+.dock-btn.active {
+  background: linear-gradient(135deg, #2F5EA0, #1E3A63);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(30, 58, 99, .24);
+}
+
+/* ── Modal & Toast ── */
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(58, 48, 46, .42);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+  z-index: 60;
+}
+@media (min-width: 600px) { .modal-bg { align-items: center; } }
+.modal {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  max-width: 500px;
+  width: 100%;
+  padding: 22px 20px;
+  box-shadow: var(--shadow);
+  max-height: 86vh;
+  overflow-y: auto;
+}
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.modal-head h3 { margin: 0; font-size: 16px; color: var(--rose-deep); }
+.toast {
+  position: fixed;
+  bottom: calc(74px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  padding: 9px 16px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 600;
+  z-index: 80;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+.toast.err { background: #A93B48; }
+.foot-note { text-align: center; font-size: 11px; color: var(--ink-3); margin: 26px 0 8px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <p class="eyebrow">BEIJER KOREA · TECHNICAL SUPPORT</p>
+    <h1>2027 <em>·</em> 기술지원 <em>·</em> 이력관리</h1>
+    <p class="sub">구글 계정 연동 · 주간일정 엑셀 등록 · 실시간 이력 조회</p>
+  </header>
+
+  <!-- Auth View -->
+  <div id="authView">
+    <div class="banner">
+      <p class="big">구글 계정으로 로그인해 주세요</p>
+      <p class="sub">등록된 사내·관리자 계정으로 로그인하면<br>어디서나 기술지원 이력을 검색하고 주간일정을 등록할 수 있어요.</p>
+      <div id="gsiBtn" class="auth-box"></div>
+      <div id="authErr" class="hidden" style="margin-top:14px;color:#A93B48;font-size:12.5px;font-weight:700"></div>
+      <div class="auth-note">
+        • 고객사 데이터는 이 웹페이지에 저장되지 않으며, 로그인 인증 후 비공개 Google Sheets DB에서 실시간 조회됩니다.<br>
+        • 접근 권한이 없는 계정은 <b>사용자 권한</b> 시트에 등록이 필요합니다.
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="appView" class="hidden">
+    <div class="sticky">
+      <div class="userrow">
+        <button class="ubtn" onclick="openAccountMenu()" title="계정 정보">
+          <span>👤</span>
+          <b id="userEmail">-</b>
+          <span id="userRole" style="opacity:.75">-</span>
+        </button>
+        <span class="sstatus" id="syncStatus">✓ 시트 연동됨</span>
+      </div>
+      <div id="statsRow" class="summary-strip hidden"></div>
+      <div class="bar"><i></i></div>
+    </div>
+
+    <main>
+      <!-- Tab: 통합 검색 -->
+      <section id="tab-search" class="tab-panel">
+        <p class="kicker">SEARCH &amp; HISTORY</p>
+        <div class="card">
+          <div class="field">
+            <input id="sq" class="input" placeholder="키워드 · 업체 · 프로젝트 · 내용 검색 (예: CFR, 이중화, X3)" onkeydown="if(event.key==='Enter')runSearch()">
+          </div>
+          <div class="chips" id="catChips">
+            <button class="chip active" onclick="pickCat('전체',this)">전체</button>
+            <button class="chip" onclick="pickCat('기술지원',this)">기술지원</button>
+            <button class="chip" onclick="pickCat('개발',this)">개발</button>
+            <button class="chip" onclick="pickCat('이슈대응',this)">이슈대응</button>
+            <button class="chip" onclick="pickCat('출장·미팅',this)">출장·미팅</button>
+            <button class="chip" onclick="pickCat('휴가·내부',this)">휴가·내부</button>
+          </div>
+          <div class="grid-2">
+            <div class="field" style="margin:0">
+              <label>업체</label>
+              <select id="sComp" class="select" onchange="runSearch()"><option value="">전체 업체</option></select>
+            </div>
+            <div class="grid-2" style="gap:6px">
+              <div class="field" style="margin:0"><label>시작일</label><input id="sFrom" type="date" class="input"></div>
+              <div class="field" style="margin:0"><label>종료일</label><input id="sTo" type="date" class="input"></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn btn-primary" style="flex:1" onclick="runSearch()">검색하기</button>
+            <button class="btn btn-soft" onclick="resetSearch()">초기화</button>
+          </div>
+        </div>
+        <div id="searchMeta" style="font-size:12px;color:var(--ink-3);margin:0 4px 10px"></div>
+        <div id="searchList" class="item-list"></div>
+      </section>
+
+      <!-- Tab: 엑셀 주간일정 등록 -->
+      <section id="tab-excel" class="tab-panel hidden">
+        <p class="kicker">WEEKLY SCHEDULE IMPORT</p>
+        <div class="card">
+          <div class="card-head">
+            <h2>📊 회사 주간일정 엑셀 등록</h2>
+          </div>
+          <p style="font-size:13px;color:var(--ink-2);margin:0 0 14px">
+            회사 주간일정 엑셀(<code>Samuel</code> 시트)을 올리면 <b>Samuel 일정</b>과 <b>기술지원/개발/이슈대응 이력</b>에 중복 없이 한 번에 등록해요.
+          </p>
+          <div id="dropzone" class="dropzone" onclick="document.getElementById('excelFile').click()">
+            <h3>엑셀(.xlsx) 파일을 선택하거나 끌어다 놓으세요</h3>
+            <p>'Samuel' 시트 자동 인식 · 기존 기록 중복 자동 제외</p>
+            <input id="excelFile" type="file" accept=".xlsx,.xls" class="hidden" onchange="handleExcelFile(this.files[0])">
+          </div>
+        </div>
+        <div id="excelPreviewCard" class="card hidden">
+          <div class="card-head">
+            <h2 id="excelSummaryTitle">미리보기</h2>
+            <button class="btn btn-primary btn-sm" id="btnExcelCommit" onclick="commitExcelImport()">일괄 등록</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>선택</th><th>날짜</th><th>분류</th><th>업체</th><th>내용</th><th>지원이력</th></tr></thead>
+              <tbody id="excelTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: 접수함 -->
+      <section id="tab-inbox" class="tab-panel hidden">
+        <p class="kicker">REQUEST INBOX</p>
+        <div class="card">
+          <div class="card-head">
+            <h2>📥 기술지원 접수함</h2>
+            <div class="seg" id="inboxSeg">
+              <button class="active" onclick="setInboxMode('new',this)">신규</button>
+              <button onclick="setInboxMode('legacy',this)">과거 이관</button>
+              <button onclick="setInboxMode('all',this)">전체</button>
+            </div>
+          </div>
+          <div id="inboxList" class="item-list"></div>
+        </div>
+      </section>
+
+      <!-- Tab: 업체별 이력 -->
+      <section id="tab-history" class="tab-panel hidden">
+        <p class="kicker">CUSTOMER HISTORY</p>
+        <div class="card">
+          <div class="card-head"><h2>🏢 업체별 지원이력</h2></div>
+          <div style="display:flex;gap:8px;margin-bottom:12px">
+            <select id="histComp" class="select" onchange="loadHistory()"></select>
+            <button class="btn btn-soft btn-sm" onclick="loadHistory()">조회</button>
+          </div>
+          <div id="histContent"></div>
+        </div>
+      </section>
+
+      <!-- Tab: 기술지원 신청 -->
+      <section id="tab-submit" class="tab-panel hidden">
+        <p class="kicker">NEW REQUEST</p>
+        <div class="card">
+          <div class="card-head"><h2>📝 기술지원 신청</h2></div>
+          <div class="grid-2">
+            <div class="field">
+              <label>업체 구분</label>
+              <select id="subMode" class="select" onchange="toggleSubMode()">
+                <option value="existing">기존 등록 업체</option>
+                <option value="new">신규 업체 직접 입력</option>
+              </select>
+            </div>
+            <div class="field" id="subExistingWrap"><label>업체 선택</label><select id="subComp" class="select"></select></div>
+            <div class="field hidden" id="subNewWrap"><label>신규 업체명</label><input id="subNewName" class="input" placeholder="업체명 입력"></div>
+          </div>
+          <div class="field"><label>제목</label><input id="subTitle" class="input" placeholder="예: X3 CFR Part 11 감사로그 문의"></div>
+          <div class="field"><label>요청 내용</label><textarea id="subDetail" class="textarea" placeholder="상세 요청 내용을 적어주세요"></textarea></div>
+          <div class="grid-2">
+            <div class="field"><label>연락처</label><input id="subContact" class="input" placeholder="담당자 / 이메일 / 전화"></div>
+            <div class="field">
+              <label>희망일 <span id="availBadge" class="badge b-gray" style="margin-left:4px">미선택</span></label>
+              <input id="subWish" type="date" class="input" onchange="checkAvail()">
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="submitRequest()">접수하기</button>
+        </div>
+      </section>
+
+      <!-- Tab: 일정·정원 관리 -->
+      <section id="tab-manage" class="tab-panel hidden">
+        <p class="kicker">SCHEDULE &amp; SETTINGS</p>
+        <div class="card">
+          <div class="card-head"><h2>📅 월별 Samuel 일정</h2></div>
+          <div style="display:flex;gap:8px;margin-bottom:12px">
+            <input id="calMonth" type="month" class="input" value="2026-12">
+            <button class="btn btn-primary btn-sm" onclick="loadCalendar()">조회</button>
+          </div>
+          <div id="calList" class="item-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>🎛️ 일별 신청 정원</h2></div>
+          <div class="grid-2">
+            <input id="capDay" type="date" class="input">
+            <input id="capSlots" type="number" min="0" max="40" class="input" placeholder="정원 (0~40)">
+          </div>
+          <button class="btn btn-soft" style="width:100%;margin-top:10px" onclick="saveCapacity()">정원 저장</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>🏢 업체 · 프로젝트 추가</h2></div>
+          <div style="display:flex;gap:8px;margin-bottom:10px">
+            <input id="newCompName" class="input" placeholder="새 업체명">
+            <button class="btn btn-soft btn-sm" onclick="addCompany()">추가</button>
+          </div>
+          <div class="grid-2">
+            <select id="projComp" class="select"></select>
+            <input id="newProjName" class="input" placeholder="새 프로젝트명">
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input id="newProjStage" class="input" value="진행 중" placeholder="진행 상태">
+            <button class="btn btn-soft btn-sm" onclick="addProject()">프로젝트 추가</button>
+          </div>
+        </div>
+      </section>
+
+      <p class="foot-note">Beijer Korea · Google Sheets 실시간 연동</p>
+    </main>
+  </div>
+</div>
+
+<!-- Bottom Fixed Navigation -->
+<nav id="bottomDock" class="dock hidden">
+  <div class="dock-inner" id="dockInner"></div>
+</nav>
+
+<!-- Modal -->
+<div id="modalRoot" class="modal-bg hidden" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBox"></div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbzMxjlemBi1vx7r7ZwVsqD1s4O-xZ6kSGdUL8PbpP-O2bXMMt5HysdSv0HyCFr2XfzqrQ/exec';
+const CLIENT_ID = '86576351897-49aqm6vq6tfb413j54nc37r7m0u10jis.apps.googleusercontent.com';
+const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+
+let STATE = {
+  idToken: sessionStorage.getItem('sd_id_token') || '',
+  user: null,
+  cat: '전체',
+  inboxData: null,
+  inboxMode: 'new',
+  excelRows: [],
+  submitNonce: crypto.randomUUID ? crypto.randomUUID() : ('req-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10))
+};
+
+function toast(msg, isErr = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast' + (isErr ? ' err' : '');
+  setTimeout(() => el.classList.add('hidden'), 3200);
+}
+
+async function callApi(op, input = {}) {
+  if (IS_GAS) {
+    return new Promise((res, rej) => {
+      google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(new Error(e.message || e))).api(op, input);
+    });
+  }
+  const resp = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ op, input, idToken: STATE.idToken })
+  });
+  const json = await resp.json();
+  if (!json.ok) throw new Error(json.error || '요청 처리 중 오류가 발생했습니다.');
+  return json.data;
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  setupDropzone();
+  if (IS_GAS) { bootApp(); return; }
+  const initGsi = () => {
+    if (!window.google || !google.accounts || !google.accounts.id) { setTimeout(initGsi, 150); return; }
+    google.accounts.id.initialize({
+      client_id: CLIENT_ID,
+      callback: (resp) => {
+        STATE.idToken = resp.credential;
+        sessionStorage.setItem('sd_id_token', STATE.idToken);
+        bootApp();
+      }
+    });
+    google.accounts.id.renderButton(document.getElementById('gsiBtn'), { theme: 'outline', size: 'large', width: 280, text: 'signin_with', shape: 'pill' });
+    if (STATE.idToken) bootApp();
+  };
+  initGsi();
+});
+
+async function bootApp() {
+  try {
+    const data = await callApi('start', {});
+    STATE.user = data;
+    document.getElementById('authView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    document.getElementById('bottomDock').classList.remove('hidden');
+    document.getElementById('userEmail').textContent = data.email || '로그인됨';
+    document.getElementById('userRole').textContent = '· ' + data.role;
+    renderStats(data.stats, data.companies.length);
+    renderDock(data.role === 'ADMIN');
+    populateCompanySelects(data.companies);
+    switchTab('search');
+    runSearch();
+    if (data.role === 'ADMIN') loadInbox();
+  } catch (err) {
+    if (!IS_GAS) { sessionStorage.removeItem('sd_id_token'); STATE.idToken = ''; }
+    const errEl = document.getElementById('authErr');
+    errEl.textContent = err.message;
+    errEl.classList.remove('hidden');
+  }
+}
+
+function logout() { sessionStorage.removeItem('sd_id_token'); location.reload(); }
+
+function renderStats(stats, compCount) {
+  const row = document.getElementById('statsRow');
+  if (!stats) { row.classList.add('hidden'); return; }
+  row.classList.remove('hidden');
+  row.innerHTML = `
+    <div class="sum-pill"><span class="lbl">신규 접수</span><span class="val">${stats.newRequests}</span></div>
+    <div class="sum-pill"><span class="lbl">과거 이관</span><span class="val">${stats.legacyRequests}</span></div>
+    <div class="sum-pill"><span class="lbl">Samuel 일정</span><span class="val">${stats.scheduleCount}</span></div>
+    <div class="sum-pill"><span class="lbl">업체/조치</span><span class="val">${compCount}/${stats.eventCount}</span></div>
+  `;
+}
+
+function renderDock(isAdmin) {
+  const btns = [
+    { id: 'search', label: '🔍 검색' },
+    ...(isAdmin ? [{ id: 'excel', label: '📊 엑셀' }, { id: 'inbox', label: '📥 접수함' }] : [{ id: 'submit', label: '📝 신청' }]),
+    { id: 'history', label: '🏢 이력' },
+    { id: 'more', label: '⋯ 더보기', action: 'openMoreMenu()' }
+  ];
+  document.getElementById('dockInner').innerHTML = btns.map((b, i) =>
+    `<button class="dock-btn ${i === 0 ? 'active' : ''}" data-tab="${b.id}" onclick="${b.action || `switchTab('${b.id}')`}">${b.label}</button>`
+  ).join('');
+}
+
+function switchTab(id) {
+  document.querySelectorAll('.dock-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + id));
+  if (id === 'history' && !document.getElementById('histContent').innerHTML) loadHistory();
+  if (id === 'manage' && !document.getElementById('calList').innerHTML) loadCalendar();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openMoreMenu() {
+  const isAdmin = STATE.user && STATE.user.role === 'ADMIN';
+  document.getElementById('modalBox').innerHTML = `
+    <div class="modal-head"><h3>메뉴 더보기</h3><button onclick="closeModal()">✕</button></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn btn-soft" style="justify-content:flex-start" onclick="closeModal();switchTab('submit')">📝 기술지원 신청하기</button>
+      ${isAdmin ? `<button class="btn btn-soft" style="justify-content:flex-start" onclick="closeModal();switchTab('manage')">📅 월별 일정 · 정원 · 업체 관리</button>` : ''}
+      <button class="btn btn-soft" style="justify-content:flex-start" onclick="logout()">🚪 로그아웃</button>
+    </div>
+  `;
+  document.getElementById('modalRoot').classList.remove('hidden');
+}
+
+function openAccountMenu() { openMoreMenu(); }
+
+function populateCompanySelects(companies) {
+  const opts = companies.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  document.getElementById('sComp').innerHTML = `<option value="">전체 업체</option>` + opts;
+  document.getElementById('subComp').innerHTML = opts;
+  document.getElementById('histComp').innerHTML = opts;
+  document.getElementById('projComp').innerHTML = opts;
+}
+
+function pickCat(cat, btn) {
+  STATE.cat = cat;
+  document.querySelectorAll('#catChips .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  runSearch();
+}
+
+const catBadge = c => ({ '개발': 'b-rose', '이슈대응': 'b-warn', '출장·미팅': 'b-ok', '휴가·내부': 'b-gray', '기술지원': 'b-rose' }[c] || 'b-rose');
+const statusBadge = s => ({ '해결': 'b-ok', '종료': 'b-gray', '취소': 'b-warn', '보류': 'b-warn' }[s] || 'b-rose');
+
+async function runSearch() {
+  const list = document.getElementById('searchList');
+  list.innerHTML = '<div class="card" style="text-align:center;color:var(--ink-3)">검색 중...</div>';
+  try {
+    const res = await callApi('search', {
+      q: document.getElementById('sq').value,
+      category: STATE.cat,
+      company: document.getElementById('sComp').value,
+      from: document.getElementById('sFrom').value,
+      to: document.getElementById('sTo').value
+    });
+    document.getElementById('searchMeta').textContent = `총 ${res.total}건 검색됨 (최신순 최대 200건)`;
+    if (!res.items.length) { list.innerHTML = '<div class="card" style="text-align:center;color:var(--ink-3)">조건에 맞는 이력이 없습니다.</div>'; return; }
+    list.innerHTML = res.items.map(it => `
+      <div class="item-row">
+        <div class="item-head">
+          <div class="item-title">${esc(it.title || '(제목 없음)')}</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <span class="badge ${catBadge(it.category)}">${esc(it.category)}</span>
+            <span class="badge ${it.source === 'schedule' ? 'b-gray' : statusBadge(it.status)}">${esc(it.source === 'schedule' ? it.status : it.status)}</span>
+          </div>
+        </div>
+        <div class="item-meta">
+          <span>📅 ${esc(it.day || '-')}</span>
+          <span>🏢 ${esc(it.companyName || '-')}</span>
+          ${it.projectName ? `<span>📁 ${esc(it.projectName)}</span>` : ''}
+          ${it.isLegacy ? `<span>· 과거 이관</span>` : ''}
+        </div>
+        <div class="item-body">${esc(it.detail || '')}</div>
+      </div>
+    `).join('');
+  } catch (e) { toast(e.message, true); }
+}
+
+function resetSearch() {
+  document.getElementById('sq').value = '';
+  STATE.cat = '전체';
+  document.querySelectorAll('#catChips .chip').forEach((c, i) => c.classList.toggle('active', i === 0));
+  document.getElementById('sComp').value = '';
+  document.getElementById('sFrom').value = '';
+  document.getElementById('sTo').value = '';
+  runSearch();
+}
+
+/* Excel Upload */
+function setupDropzone() {
+  const dz = document.getElementById('dropzone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files[0]) handleExcelFile(e.dataTransfer.files[0]); });
+}
+
+function classifyClient(desc, type) {
+  const t = (String(desc || '') + ' ' + String(type || '')).toLowerCase();
+  if (/개발|구현|작화|마이그레이션|cfr|웹|차트|이중화|기능|코드|api|프로그램|스크립트/.test(t)) return '개발';
+  if (/이슈|오류|버그|장애|긴급|안정화|점검|대응|수정|트러블|문제/.test(t)) return '이슈대응';
+  if (/출장|미팅|방문|교육|면접|회의|세미나|customer visits/.test(t)) return '출장·미팅';
+  if (/연차|휴가|leave|공휴일/.test(t)) return '휴가·내부';
+  return '기술지원';
+}
+
+function parseExcelDate(val) {
+  if (val instanceof Date && !isNaN(val)) return val.toISOString().slice(0, 10);
+  if (typeof val === 'number' && val >= 36526 && val <= 73050) return new Date(Date.UTC(1899, 11, 30) + Math.floor(val) * 86400000).toISOString().slice(0, 10);
+  const s = String(val || '').trim();
+  if (/^20\d{2}-\d{2}-\d{2}$/.test(s)) return s;
+  return '';
+}
+
+function handleExcelFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
+      const sheetName = wb.SheetNames.find(n => n.toLowerCase().includes('samuel')) || wb.SheetNames[0];
+      const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+      const hIdx = aoa.findIndex(r => r.some(c => /^(date|날짜)$/i.test(String(c).trim())) && r.some(c => /^(description|업무 내용)$/i.test(String(c).trim())));
+      const startRow = hIdx >= 0 ? hIdx + 1 : 2;
+      const col = { day: 1, type: 3, account: 4, partner: 5, description: 6, note: 7 };
+      if (hIdx >= 0) {
+        aoa[hIdx].forEach((h, i) => {
+          const k = String(h).trim().toLowerCase();
+          if (/^(date|날짜)$/.test(k)) col.day = i;
+          else if (/^(type of work|업무 구분)$/.test(k)) col.type = i;
+          else if (/^(업체\/프로젝트|company)/.test(k)) col.account = i;
+          else if (/^(partner|파트너)$/.test(k)) col.partner = i;
+          else if (/^(description|업무 내용)$/.test(k)) col.description = i;
+          else if (/^(note|비고)$/.test(k)) col.note = i;
+        });
+      }
+      const rows = [];
+      for (let i = startRow; i < aoa.length; i++) {
+        const r = aoa[i];
+        const day = parseExcelDate(r[col.day]);
+        if (!day) continue;
+        const type = String(r[col.type] || '').trim();
+        let acc = String(r[col.account] || '').trim(); if (acc === '-') acc = '';
+        let part = String(r[col.partner] || '').trim(); if (part === '-') part = '';
+        const desc = String(r[col.description] || '').trim();
+        const note = String(r[col.note] || '').trim();
+        if (!type && !acc && !desc && !note) continue;
+        const dLines = desc.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const aLines = acc.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const pLines = part.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (dLines.length > 1 && aLines.length === dLines.length) {
+          dLines.forEach((dl, idx) => {
+            const cat = classifyClient(dl, type);
+            rows.push({ checked: true, day, type, account: aLines[idx] === '-' ? '' : aLines[idx], partner: pLines[idx] && pLines[idx] !== '-' ? pLines[idx] : '', description: dl, note, category: cat, alsoLogSupport: cat !== '휴가·내부' });
+          });
+        } else {
+          const cat = classifyClient(desc, type);
+          rows.push({ checked: true, day, type, account: acc, partner: part, description: desc, note, category: cat, alsoLogSupport: cat !== '휴가·내부' });
+        }
+      }
+      STATE.excelRows = rows;
+      renderExcelPreview(file.name, sheetName);
+    } catch (err) { toast('엑셀 읽기 오류: ' + err.message, true); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function renderExcelPreview(fileName, sheetName) {
+  document.getElementById('excelPreviewCard').classList.remove('hidden');
+  document.getElementById('excelSummaryTitle').textContent = `${sheetName} · ${STATE.excelRows.length}건`;
+  document.getElementById('excelTbody').innerHTML = STATE.excelRows.map((r, i) => `
+    <tr>
+      <td><input type="checkbox" ${r.checked ? 'checked' : ''} onchange="STATE.excelRows[${i}].checked=this.checked"></td>
+      <td style="white-space:nowrap">${esc(r.day)}</td>
+      <td><span class="badge ${catBadge(r.category)}">${esc(r.category)}</span></td>
+      <td>${esc(r.account || '-')}</td>
+      <td style="min-width:180px;white-space:pre-line">${esc(r.description)}</td>
+      <td><input type="checkbox" ${r.alsoLogSupport ? 'checked' : ''} onchange="STATE.excelRows[${i}].alsoLogSupport=this.checked"></td>
+    </tr>
+  `).join('');
+}
+
+async function commitExcelImport() {
+  const selected = STATE.excelRows.filter(r => r.checked);
+  if (!selected.length) return toast('등록할 항목을 선택하세요.', true);
+  const btn = document.getElementById('btnExcelCommit');
+  btn.disabled = true; btn.textContent = '등록 중...';
+  try {
+    const res = await callApi('excelImport', { rows: selected });
+    toast(`일정 ${res.scheduleAdded}건, 지원이력 ${res.supportAdded}건 등록됐어요!`);
+    runSearch();
+    const startData = await callApi('start', {});
+    renderStats(startData.stats, startData.companies.length);
+  } catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; btn.textContent = '일괄 등록'; }
+}
+
+/* Inbox */
+async function loadInbox() {
+  try { STATE.inboxData = await callApi('inbox', {}); renderInbox(); }
+  catch (e) { toast(e.message, true); }
+}
+
+function setInboxMode(mode, btn) {
+  STATE.inboxMode = mode;
+  document.querySelectorAll('#inboxSeg button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderInbox();
+}
+
+function renderInbox() {
+  if (!STATE.inboxData) return;
+  const compMap = new Map(STATE.inboxData.companies.map(c => [c.id, c.name]));
+  const items = STATE.inboxData.requests.filter(x => STATE.inboxMode === 'new' ? !x.isLegacy : STATE.inboxMode === 'legacy' ? x.isLegacy : true);
+  const el = document.getElementById('inboxList');
+  if (!items.length) { el.innerHTML = '<div style="text-align:center;color:var(--ink-3);padding:20px">해당 구분의 접수 건이 없습니다.</div>'; return; }
+  el.innerHTML = items.map(({ request: r, state: s, isLegacy }) => `
+    <div class="item-row">
+      <div class="item-head">
+        <div class="item-title">${esc(r.title)}</div>
+        <span class="badge ${statusBadge(s.status)}">${esc(s.status)}</span>
+      </div>
+      <div class="item-meta">
+        <span>🏢 ${esc(compMap.get(s.company || r.company) || r.newName || '미지정')}</span>
+        <span>📅 ${esc(s.day || r.wish || (r.created || '').slice(0, 10))}</span>
+        <span>👤 ${esc(s.owner || '미배정')}</span>
+        ${isLegacy ? '<span>· 과거 이관</span>' : '<span>· 신규</span>'}
+      </div>
+      <div class="item-body">${esc(s.shared || r.detail || '')}</div>
+      <div style="margin-top:10px;display:flex;gap:6px">
+        <button class="btn btn-soft btn-sm" onclick="openAssignModal('${esc(r.id)}')">배정/일정</button>
+        <button class="btn btn-primary btn-sm" onclick="openRecordModal('${esc(r.id)}')">조치 기록</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openAssignModal(reqId) {
+  const item = STATE.inboxData.requests.find(x => x.request.id === reqId);
+  if (!item) return;
+  const comps = STATE.inboxData.companies.map(c => `<option value="${esc(c.id)}" ${c.id === (item.state.company || item.request.company) ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+  document.getElementById('modalBox').innerHTML = `
+    <div class="modal-head"><h3>담당 배정 및 일정</h3><button onclick="closeModal()">✕</button></div>
+    <div class="field"><label>업체</label><select id="mComp" class="select">${comps}</select></div>
+    <div class="field"><label>담당자</label><input id="mOwner" class="input" value="${esc(item.state.owner || 'Samuel')}"></div>
+    <div class="field"><label>확정일</label><input id="mDay" type="date" class="input" value="${esc(item.state.day || '')}"></div>
+    <button class="btn btn-primary" style="width:100%" onclick="saveAssign('${esc(reqId)}')">저장</button>
+  `;
+  document.getElementById('modalRoot').classList.remove('hidden');
+}
+
+async function saveAssign(reqId) {
+  try {
+    await callApi('assign', { id: reqId, company: document.getElementById('mComp').value, owner: document.getElementById('mOwner').value, day: document.getElementById('mDay').value });
+    closeModal(); toast('배정이 저장됐어요.'); loadInbox();
+  } catch (e) { toast(e.message, true); }
+}
+
+function openRecordModal(reqId) {
+  const item = STATE.inboxData.requests.find(x => x.request.id === reqId);
+  if (!item) return;
+  const states = ['접수', '배정', '처리 중', '회신 대기', '보류', '해결', '종료', '취소'];
+  document.getElementById('modalBox').innerHTML = `
+    <div class="modal-head"><h3>조치 이력 기록</h3><button onclick="closeModal()">✕</button></div>
+    <div class="field"><label>상태</label><select id="mStatus" class="select">${states.map(s => `<option ${s === item.state.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+    <div class="field"><label>영업 공유 내용</label><textarea id="mShared" class="textarea">${esc(item.state.shared || '')}</textarea></div>
+    <div class="field"><label>다음 단계</label><input id="mNext" class="input" value="${esc(item.state.next || '')}"></div>
+    <div class="field"><label>내부 메모</label><input id="mInt" class="input"></div>
+    <button class="btn btn-primary" style="width:100%" onclick="saveRecord('${esc(reqId)}')">기록 저장</button>
+  `;
+  document.getElementById('modalRoot').classList.remove('hidden');
+}
+
+async function saveRecord(reqId) {
+  try {
+    await callApi('record', { id: reqId, status: document.getElementById('mStatus').value, shared: document.getElementById('mShared').value, next: document.getElementById('mNext').value, internal: document.getElementById('mInt').value });
+    closeModal(); toast('조치 이력이 저장됐어요.'); loadInbox();
+  } catch (e) { toast(e.message, true); }
+}
+
+function closeModal() { document.getElementById('modalRoot').classList.add('hidden'); }
+
+function toggleSubMode() {
+  const isNew = document.getElementById('subMode').value === 'new';
+  document.getElementById('subExistingWrap').classList.toggle('hidden', isNew);
+  document.getElementById('subNewWrap').classList.toggle('hidden', !isNew);
+}
+
+async function checkAvail() {
+  const d = document.getElementById('subWish').value;
+  const badge = document.getElementById('availBadge');
+  if (!d) { badge.textContent = '미선택'; badge.className = 'badge b-gray'; return; }
+  try {
+    const r = await callApi('availability', { day: d });
+    badge.textContent = `${r.state} (잔여 ${r.remaining})`;
+    badge.className = 'badge ' + (r.state === '신청 가능' ? 'b-ok' : r.state === '마감' || r.state === '휴무' ? 'b-warn' : 'b-rose');
+  } catch (e) { badge.textContent = '확인 오류'; }
+}
+
+async function submitRequest() {
+  try {
+    const mode = document.getElementById('subMode').value;
+    const res = await callApi('submit', {
+      nonce: STATE.submitNonce, mode,
+      company: mode === 'existing' ? document.getElementById('subComp').value : '',
+      newName: mode === 'new' ? document.getElementById('subNewName').value : '',
+      title: document.getElementById('subTitle').value,
+      detail: document.getElementById('subDetail').value,
+      contact: document.getElementById('subContact').value,
+      wish: document.getElementById('subWish').value
+    });
+    STATE.submitNonce = 'req-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+    document.getElementById('subTitle').value = '';
+    document.getElementById('subDetail').value = '';
+    toast('접수가 완료됐어요!');
+    if (STATE.user.role === 'ADMIN') loadInbox();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadHistory() {
+  const compId = document.getElementById('histComp').value;
+  if (!compId) return;
+  const box = document.getElementById('histContent');
+  box.innerHTML = '<div style="color:var(--ink-3)">불러오는 중...</div>';
+  try {
+    const h = await callApi('history', { company: compId });
+    const projs = h.projects.map(p => `<span class="badge b-rose">${esc(p.name)} (${esc(p.stage)})</span>`).join(' ') || '<span style="color:var(--ink-3)">없음</span>';
+    const reqs = h.requests.map(r => `
+      <div class="item-row">
+        <div class="item-head"><div class="item-title">${esc(r.title)}</div><span class="badge ${statusBadge(r.status)}">${esc(r.status)}</span></div>
+        <div class="item-meta"><span>📅 ${esc(r.day || (r.created || '').slice(0, 10))}</span><span>👤 ${esc(r.owner || 'Samuel')}</span></div>
+        <div class="item-body">${esc(r.detail || '')}</div>
+      </div>
+    `).join('');
+    const scheds = (h.schedule || []).map(s => `
+      <div class="item-row">
+        <div class="item-head"><div class="item-title">${esc(s.description.split('\n')[0])}</div><span class="badge b-gray">${esc(s.type || '일정')}</span></div>
+        <div class="item-meta"><span>📅 ${esc(s.day)}</span><span>🤝 ${esc(s.partner || '-')}</span></div>
+        <div class="item-body">${esc(s.description)}</div>
+      </div>
+    `).join('');
+    box.innerHTML = `
+      <div style="margin-bottom:12px"><b>프로젝트:</b> ${projs}</div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--rose-deep);margin:10px 0 8px">기술지원 요청·조치 (${h.requests.length}건)</div>
+      <div class="item-list">${reqs || '<div style="color:var(--ink-3)">기록 없음</div>'}</div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--rose-deep);margin:14px 0 8px">주간일정 연계 (${(h.schedule || []).length}건)</div>
+      <div class="item-list">${scheds || '<div style="color:var(--ink-3)">일정 없음</div>'}</div>
+    `;
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadCalendar() {
+  const m = document.getElementById('calMonth').value;
+  try {
+    const res = await callApi('calendar', { month: m });
+    document.getElementById('calList').innerHTML = res.rows.map(r => `
+      <div class="item-row">
+        <div class="item-head"><b>${esc(r.day)} · ${esc(r.account || '-')}</b><span class="badge b-gray">${esc(r.type || '-')}</span></div>
+        <div class="item-body">${esc(r.description)}</div>
+      </div>
+    `).join('') || '<div style="color:var(--ink-3)">해당 월 일정이 없습니다.</div>';
+  } catch (e) { toast(e.message, true); }
+}
+
+async function saveCapacity() {
+  try {
+    const res = await callApi('capacitySet', { day: document.getElementById('capDay').value, slots: document.getElementById('capSlots').value });
+    toast(`${res.day} 정원이 ${res.slots}명으로 설정됐어요.`);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function addCompany() {
+  try {
+    await callApi('companyAdd', { name: document.getElementById('newCompName').value });
+    document.getElementById('newCompName').value = '';
+    toast('업체가 추가됐어요.'); bootApp();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function addProject() {
+  try {
+    await callApi('projectAdd', { company: document.getElementById('projComp').value, name: document.getElementById('newProjName').value, stage: document.getElementById('newProjStage').value });
+    document.getElementById('newProjName').value = '';
+    toast('프로젝트가 추가됐어요.');
+  } catch (e) { toast(e.message, true); }
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+</script>
+</body>
+</html>

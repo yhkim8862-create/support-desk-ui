@@ -167,6 +167,19 @@ h1 em { font-style: normal; color: var(--rose); font-size: .92em; padding: 0 3px
   text-align: left;
   line-height: 1.65;
 }
+.auth-split {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 24px 0 16px;
+  color: var(--ink-3);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .16em;
+}
+.auth-split::before, .auth-split::after { content: ''; flex: 1 1 auto; height: 1px; background: var(--line); }
+.banner .big.small { font-size: 15px; }
+.banner .sub.tight { margin: 4px 0 14px; font-size: 11.5px; }
 
 /* ── Cards & Sections ── */
 .kicker {
@@ -426,19 +439,27 @@ tr:last-child td { border-bottom: none; }
   <header class="hero">
     <p class="eyebrow">BEIJER KOREA · TECHNICAL SUPPORT</p>
     <h1>2027 <em>·</em> 기술지원 <em>·</em> 이력관리</h1>
-    <p class="sub">구글 계정 연동 · 주간일정 엑셀 등록 · 실시간 이력 조회</p>
+    <p class="sub">공용 코드 접속 · 실시간 이력 조회 · 주간일정 엑셀 등록</p>
   </header>
 
-  <!-- Auth View -->
-  <div id="authView">
+  <!-- Login Gate -->
+  <div id="loginGate">
     <div class="banner">
-      <p class="big">구글 계정으로 로그인해 주세요</p>
-      <p class="sub">등록된 사내·관리자 계정으로 로그인하면<br>어디서나 기술지원 이력을 검색하고 주간일정을 등록할 수 있어요.</p>
-      <div id="gsiBtn" class="auth-box"></div>
+      <p class="big">🔑 영업용 공용 코드 접속</p>
+      <p class="sub">영업 담당자는 공용 코드를 한 번만 입력하면<br>다음 접속부터 자동으로 이어집니다.</p>
+      <div class="field" style="text-align:left;margin-bottom:12px">
+        <label for="salesCodeInput">공용 코드</label>
+        <input id="salesCodeInput" class="input" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="영업용 공용 코드 입력" onkeydown="if(event.key==='Enter')loginWithCode()">
+      </div>
+      <button class="btn btn-primary" id="btnSalesLogin" style="width:100%" onclick="loginWithCode()">접속하기</button>
       <div id="authErr" class="hidden" style="margin-top:14px;color:#A93B48;font-size:12.5px;font-weight:700"></div>
+      <div class="auth-split">관리자 전용</div>
+      <p class="big small">관리자 Google 로그인</p>
+      <p class="sub tight">등록된 관리자 계정 전용입니다.</p>
+      <div id="gsiBtn" class="auth-box"></div>
       <div class="auth-note">
-        • 고객사 데이터는 이 웹페이지에 저장되지 않으며, 로그인 인증 후 비공개 Google Sheets DB에서 실시간 조회됩니다.<br>
-        • 접근 권한이 없는 계정은 <b>사용자 권한</b> 시트에 등록이 필요합니다.
+        • 고객사 데이터는 이 웹페이지에 저장되지 않으며, 인증 후 비공개 Google Sheets DB에서 실시간 조회됩니다.<br>
+        • 영업용 공용 코드는 서버에서만 확인되며, 입력한 브라우저에만 보관됩니다. 사내에서만 공유해 주세요.
       </div>
     </div>
   </div>
@@ -637,9 +658,11 @@ tr:last-child td { border-bottom: none; }
 const API_URL = 'https://script.google.com/macros/s/AKfycbzMxjlemBi1vx7r7ZwVsqD1s4O-xZ6kSGdUL8PbpP-O2bXMMt5HysdSv0HyCFr2XfzqrQ/exec';
 const CLIENT_ID = '86576351897-49aqm6vq6tfb413j54nc37r7m0u10jis.apps.googleusercontent.com';
 const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+const SALES_KEY = 'sd_sales_code';
 
 let STATE = {
   idToken: sessionStorage.getItem('sd_id_token') || '',
+  salesCode: localStorage.getItem(SALES_KEY) || '',
   user: null,
   cat: '전체',
   inboxData: null,
@@ -655,16 +678,20 @@ function toast(msg, isErr = false) {
   setTimeout(() => el.classList.add('hidden'), 3200);
 }
 
-async function callApi(op, input = {}) {
+async function callApi(op, input = {}, opts = {}) {
   if (IS_GAS) {
     return new Promise((res, rej) => {
       google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(new Error(e.message || e))).api(op, input);
     });
   }
+  const body = { op, input };
+  if (opts.salesCode) body.salesCode = opts.salesCode;
+  else if (STATE.idToken) body.idToken = STATE.idToken;
+  else if (STATE.salesCode) body.salesCode = STATE.salesCode;
   const resp = await fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ op, input, idToken: STATE.idToken })
+    body: JSON.stringify(body)
   });
   const json = await resp.json();
   if (!json.ok) throw new Error(json.error || '요청 처리 중 오류가 발생했습니다.');
@@ -681,39 +708,78 @@ window.addEventListener('DOMContentLoaded', () => {
       callback: (resp) => {
         STATE.idToken = resp.credential;
         sessionStorage.setItem('sd_id_token', STATE.idToken);
+        localStorage.removeItem(SALES_KEY);
+        STATE.salesCode = '';
         bootApp();
       }
     });
     google.accounts.id.renderButton(document.getElementById('gsiBtn'), { theme: 'outline', size: 'large', width: 280, text: 'signin_with', shape: 'pill' });
-    if (STATE.idToken) bootApp();
   };
   initGsi();
+  if (STATE.idToken || STATE.salesCode) bootApp();
 });
+
+async function loginWithCode() {
+  const input = document.getElementById('salesCodeInput');
+  const errEl = document.getElementById('authErr');
+  const code = (input.value || '').trim();
+  if (!code) { errEl.textContent = '공용 코드를 입력해 주세요.'; errEl.classList.remove('hidden'); return; }
+  const btn = document.getElementById('btnSalesLogin');
+  btn.disabled = true; btn.textContent = '확인 중...';
+  try {
+    const data = await callApi('start', {}, { salesCode: code });
+    STATE.salesCode = code;
+    localStorage.setItem(SALES_KEY, code);
+    errEl.classList.add('hidden');
+    renderApp(data);
+  } catch (e) {
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false; btn.textContent = '접속하기';
+  }
+}
+
+function showAuthError(msg) {
+  const errEl = document.getElementById('authErr');
+  errEl.textContent = msg;
+  errEl.classList.remove('hidden');
+}
 
 async function bootApp() {
   try {
     const data = await callApi('start', {});
-    STATE.user = data;
-    document.getElementById('authView').classList.add('hidden');
-    document.getElementById('appView').classList.remove('hidden');
-    document.getElementById('bottomDock').classList.remove('hidden');
-    document.getElementById('userEmail').textContent = data.email || '로그인됨';
-    document.getElementById('userRole').textContent = '· ' + data.role;
-    renderStats(data.stats, data.companies.length);
-    renderDock(data.role === 'ADMIN');
-    populateCompanySelects(data.companies);
-    switchTab('search');
-    runSearch();
-    if (data.role === 'ADMIN') loadInbox();
+    renderApp(data);
   } catch (err) {
-    if (!IS_GAS) { sessionStorage.removeItem('sd_id_token'); STATE.idToken = ''; }
-    const errEl = document.getElementById('authErr');
-    errEl.textContent = err.message;
-    errEl.classList.remove('hidden');
+    if (!IS_GAS) {
+      if (STATE.idToken) { sessionStorage.removeItem('sd_id_token'); STATE.idToken = ''; }
+      else if (STATE.salesCode) { localStorage.removeItem(SALES_KEY); STATE.salesCode = ''; }
+    }
+    showAuthError(err.message);
   }
 }
 
-function logout() { sessionStorage.removeItem('sd_id_token'); location.reload(); }
+function renderApp(data) {
+  STATE.user = data;
+  document.getElementById('loginGate').classList.add('hidden');
+  document.getElementById('appView').classList.remove('hidden');
+  document.getElementById('bottomDock').classList.remove('hidden');
+  document.getElementById('userEmail').textContent = data.isSharedSales ? '영업용 공용 접속' : (data.email || '로그인됨');
+  document.getElementById('userRole').textContent = '· ' + data.role;
+  renderStats(data.stats, data.companies.length);
+  renderDock(data.role === 'ADMIN');
+  populateCompanySelects(data.companies);
+  switchTab('search');
+  runSearch();
+  if (data.role === 'ADMIN') loadInbox();
+}
+
+function logout() {
+  sessionStorage.removeItem('sd_id_token');
+  localStorage.removeItem(SALES_KEY);
+  STATE.idToken = ''; STATE.salesCode = '';
+  location.reload();
+}
 
 function renderStats(stats, compCount) {
   const row = document.getElementById('statsRow');
@@ -1080,8 +1146,9 @@ async function loadHistory() {
       <div style="margin-bottom:12px"><b>프로젝트:</b> ${projs}</div>
       <div style="font-size:12.5px;font-weight:700;color:var(--rose-deep);margin:10px 0 8px">기술지원 요청·조치 (${h.requests.length}건)</div>
       <div class="item-list">${reqs || '<div style="color:var(--ink-3)">기록 없음</div>'}</div>
+      ${STATE.user && STATE.user.role === 'ADMIN' ? `
       <div style="font-size:12.5px;font-weight:700;color:var(--rose-deep);margin:14px 0 8px">주간일정 연계 (${(h.schedule || []).length}건)</div>
-      <div class="item-list">${scheds || '<div style="color:var(--ink-3)">일정 없음</div>'}</div>
+      <div class="item-list">${scheds || '<div style="color:var(--ink-3)">일정 없음</div>'}</div>` : ''}
     `;
   } catch (e) { toast(e.message, true); }
 }

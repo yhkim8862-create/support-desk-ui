@@ -821,6 +821,8 @@ function populateCompanySelects(companies) {
 
 const catBadge = c => ({ '개발': 'b-rose', '이슈대응': 'b-warn', '출장·미팅': 'b-ok', '휴가·내부': 'b-gray', '기술지원': 'b-rose', 'X3 마이그레이션': 'b-rose', '기타': 'b-gray' }[c] || 'b-rose');
 const statusBadge = s => ({ '해결': 'b-ok', '종료': 'b-gray', '취소': 'b-warn', '보류': 'b-warn', '접수': 'b-gray' }[s] || 'b-rose');
+const cleanName = v => String(v ?? '').replace(/^[-–—\s]+/, '').trim();
+const compLabel = v => cleanName(v) || '내부/기타';
 
 function pickCat(cat, btn) {
   STATE.cat = cat;
@@ -837,7 +839,7 @@ function historyRow(it) {
     </div>
     <div class="item-meta">
       <span>📅 ${esc(it.day || '-')}</span>
-      <span>🏢 ${esc(it.companyName || '-')}</span>
+      <span>🏢 ${esc(compLabel(it.companyName))}</span>
       ${it.projectName ? `<span>${esc(it.projectName)}</span>` : ''}
       ${it.status ? `<span>· ${esc(it.status)}</span>` : ''}
     </div>
@@ -886,7 +888,7 @@ async function loadHistory() {
     }));
     (h.schedule || []).forEach(s => items.push({
       title: (String(s.description || '').split('\n')[0] || s.type || '일정').slice(0, 90),
-      day: s.day, companyName: h.company.name, projectName: s.partner ? '🤝 ' + s.partner : '',
+      day: s.day, companyName: h.company.name, projectName: s.partner ? '🤝 ' + cleanName(s.partner) : '',
       category: classifyClient(s.description, s.type), status: s.type || '', detail: String(s.description || '') + (s.note ? '\n[비고] ' + s.note : '')
     }));
     items.sort((a, b) => String(b.day || '').localeCompare(String(a.day || '')));

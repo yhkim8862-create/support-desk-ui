@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.full.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
 :root {
   --bg: #F4F6FA;
@@ -919,7 +919,6 @@ function renderSearchResults() {
 async function exportSearch() {
   const btn = document.getElementById('btnExport');
   const label = btn.textContent;
-  if (!window.XLSX) return toast('엑셀 라이브러리를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', true);
   btn.disabled = true; btn.textContent = '내보내는 중...';
   try {
     const params = searchParams();
@@ -945,15 +944,33 @@ async function exportSearch() {
       '다음 단계': it.next || '',
       '과거 이관': it.isLegacy ? 'Y' : ''
     }));
+    const stamp = new Date().toISOString().slice(0, 10);
+    if (!window.XLSX) {
+      downloadCsv(rows, `기술지원_이력_${stamp}.csv`);
+      toast(`엑셀 라이브러리를 불러오지 못해 CSV로 ${rows.length}건을 내려받았어요.`);
+      return;
+    }
     const ws = XLSX.utils.json_to_sheet(rows);
     ws['!cols'] = [{ wch: 11 }, { wch: 14 }, { wch: 13 }, { wch: 18 }, { wch: 16 }, { wch: 10 }, { wch: 10 }, { wch: 40 }, { wch: 60 }, { wch: 24 }, { wch: 8 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, '기술지원 이력');
-    const stamp = new Date().toISOString().slice(0, 10);
     XLSX.writeFile(wb, `기술지원_이력_${stamp}.xlsx`);
     toast(`엑셀 ${all.length}건을 내려받았어요.`);
   } catch (e) { toast(e.message, true); }
   finally { btn.disabled = false; btn.textContent = label; }
+}
+
+/* 엑셀 라이브러리를 못 불러온 경우 CSV로 대신 내려받습니다. */
+function downloadCsv(rows, filename) {
+  const heads = Object.keys(rows[0] || {});
+  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [heads.map(cell).join(',')].concat(rows.map(r => heads.map(h => cell(r[h])).join(',')));
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
 function resetSearch() {

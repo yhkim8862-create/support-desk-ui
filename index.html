@@ -203,6 +203,17 @@ tr:last-child td { border-bottom: none; }
 .sales-action-fields dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .sales-action-previous{margin-top:8px}.sales-action-previous summary{cursor:pointer;font-size:.82rem;font-weight:600}
 .sales-action-previous .item-body{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.history-tools { margin: 14px 0 10px; display: grid; gap: 8px; }
+.history-tools label { color: var(--ink-2); font-size: 13px; font-weight: 700; }
+.history-tools .select { min-width: 0; width: 100%; }
+.history-tools .meta-line { margin: 0; color: var(--ink-2); }
+.history-modes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; padding: 4px; background: var(--soft); border-radius: 12px; }
+.history-modes button { min-height: 44px; padding: 5px 6px; border: 1px solid transparent; border-radius: 9px; color: var(--ink-2); font-weight: 700; }
+.history-modes button[aria-pressed="true"] { border-color: var(--line-2); background: var(--paper); color: var(--navy); }
+.history-tools :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.company-projects { margin: 8px 0 14px; color: var(--ink-2); font-size: 13px; }
+.company-projects summary { cursor: pointer; padding: 6px 0; }
+.company-projects div { display: flex; flex-wrap: wrap; gap: 5px; }
 </style>
 </head>
 <body>
@@ -351,6 +362,15 @@ tr:last-child td { border-bottom: none; }
           <div style="display:flex;gap:8px">
             <select id="histComp" class="select" onchange="loadHistory()"></select>
             <button class="btn btn-soft btn-sm" onclick="loadHistory()">조회</button>
+          </div>
+          <div id="historyTools" class="history-tools hidden">
+            <div class="history-modes" role="group" aria-label="이력 종류">
+              <button type="button" data-history-mode="support" aria-pressed="true" onclick="selectCompanyHistory('support')">기술지원</button>
+              <button type="button" data-history-mode="schedule" aria-pressed="false" onclick="selectCompanyHistory('schedule')">주간 일정</button>
+            </div>
+            <label for="historyQuery">선택한 업체 안에서 검색</label>
+            <input id="historyQuery" class="select" type="search" maxlength="120" placeholder="프로젝트명, 증상, 조치" oninput="filterCompanyHistory()">
+            <p id="historyCount" class="meta-line" role="status"></p>
           </div>
           <div id="histContent"></div>
         </div>
@@ -894,7 +914,7 @@ function renderSalesAction(it) {
     ['원인', fields['원인'] || reason || '별도 기록 없음'],
     ['조치', fields['조치'] || latest?.shared || '등록된 조치 없음'],
     ['검증 결과', fields['검증 결과'] || verified || '별도 기록 없음'],
-    ['다음 단계', it.next || fields['다음 단계'] || '별도 기록 없음']
+    ['다음 단계', fields['다음 단계'] || it.next || '별도 기록 없음']
   ];
   const past = it.actions.slice(1);
   return `<section class="sales-action-summary" aria-label="기술지원 조치 요약">
@@ -1050,13 +1070,63 @@ function resetSearch() {
   runSearch();
 }
 
+
+const companyHistory = { company: '', mode: 'support', sequence: 0, items: [], projects: [] };
+const historyKey = value => String(value ?? '').normalize('NFKC').toLowerCase();
+function companyHistoryMatches(items, mode, query) {
+  const terms = historyKey(query).trim().split(/\s+/).filter(Boolean);
+  const scoped = items.filter(it => mode === 'support' ? Boolean(it.salesView) : !it.salesView);
+  return {
+    total: scoped.length,
+    rows: scoped.filter(it => {
+      const v = it.salesView;
+      const text = historyKey([it.title,it.projectName,it.status,it.detail,it.day,v?.next,
+        ...(v?.actions || []).flatMap(a => [a.shared,a.stamp,a.next])].join(' '));
+      return terms.every(term => text.includes(term));
+    })
+  };
+}
+function selectCompanyHistory(mode) {
+  if (mode !== 'support' && mode !== 'schedule') return;
+  companyHistory.mode = mode;
+  for (const b of document.querySelectorAll('[data-history-mode]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.historyMode === mode));
+  }
+  filterCompanyHistory();
+}
+function filterCompanyHistory() {
+  const input = document.getElementById('historyQuery');
+  const {rows,total} = companyHistoryMatches(companyHistory.items, companyHistory.mode, input.value);
+  const type = companyHistory.mode === 'support' ? '기술지원' : '주간 일정';
+  const count = document.getElementById('historyCount');
+  count.textContent = type + ' ' + rows.length + (input.value.trim() ? ' / ' + total : '') + '건';
+  const box = document.getElementById('histContent');
+  const expanded = box.querySelector('.company-projects')?.open;
+  const details = companyHistory.projects.map(p => '<span class="badge b-rose">' + esc(p.name)
+    + (p.stage ? ' · ' + esc(p.stage) : '') + '</span>').join(' ');
+  const projects = details && companyHistory.mode === 'support'
+    ? '<details class="company-projects"' + (expanded ? ' open' : '') + '><summary>연결 프로젝트 ' + companyHistory.projects.length + '건</summary><div>' + details + '</div></details>' : '';
+  const empty = input.value.trim() ? '검색어와 일치하는 이력이 없습니다.' : type + ' 기록이 없습니다.';
+  box.innerHTML = projects + '<div class="item-list">' + (rows.length ? rows.map(historyRow).join('')
+    : '<div class="empty">' + empty + '</div>') + '</div>';
+}
 async function loadHistory() {
   const compId = document.getElementById('histComp').value;
+  const sequence = ++companyHistory.sequence;
   if (!compId) return;
   const box = document.getElementById('histContent');
-  box.innerHTML = '<div class="empty">불러오는 중...</div>';
+  companyHistory.items = [];
+  if (companyHistory.company !== compId) {
+    companyHistory.mode = 'support';
+    document.getElementById('historyQuery').value = '';
+  }
+  companyHistory.company = compId;
+  document.getElementById('historyTools').classList.add('hidden');
+  document.getElementById('historyCount').textContent = '';
+  box.innerHTML = '<div class="empty" role="status">불러오는 중...</div>';
   try {
     const h = await callApi('history', { company: compId });
+    if (sequence !== companyHistory.sequence) return;
     const items = [];
     (h.requests || []).forEach(r => items.push({
       id: r.id, title: r.title, day: r.day || (r.created || '').slice(0, 10), companyName: h.company.name,
@@ -1071,13 +1141,15 @@ async function loadHistory() {
     }));
     items.sort((a, b) => String(b.salesView?.day || b.day || '').localeCompare(String(a.salesView?.day || a.day || '')));
     cacheItems(items);
-    const projs = (h.projects || []).map(p => `<span class="badge b-rose">${esc(p.name)}${p.stage ? ' · ' + esc(p.stage) : ''}</span>`).join(' ') || '<span style="color:var(--ink-3)">없음</span>';
-    box.innerHTML = `
-      <div class="meta-line" style="margin:12px 0 4px">프로젝트</div>
-      <div style="margin-bottom:14px;display:flex;gap:5px;flex-wrap:wrap">${projs}</div>
-      <div class="meta-line">통합 이력 ${items.length}건</div>
-      <div class="item-list">${items.length ? items.map(historyRow).join('') : '<div class="empty">기록이 없습니다.</div>'}</div>`;
-  } catch (e) { box.innerHTML = ''; toast(e.message, true); }
+    companyHistory.items = items;
+    companyHistory.projects = h.projects || [];
+    document.getElementById('historyTools').classList.remove('hidden');
+    selectCompanyHistory(companyHistory.mode);
+  } catch (e) {
+    if (sequence !== companyHistory.sequence) return;
+    box.innerHTML = '<div class="empty" role="status">이력을 불러오지 못했습니다. 조회를 다시 눌러 주세요.</div>';
+    toast(e.message, true);
+  }
 }
 
 /* ── 제품·자료 ── */

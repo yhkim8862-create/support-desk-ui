@@ -198,6 +198,8 @@ tr:last-child td { border-bottom: none; }
 .foot-note { text-align: center; font-size: 10.5px; color: var(--ink-3); margin: 22px 0 6px; }
 
 .sales-action-summary{margin-top:9px;padding-top:8px;border-top:1px solid var(--line,#e2e8f0)}
+.next-action{border-left:3px solid #00767c;background:#edf8f8;color:#12334e;padding:8px 10px;margin:0 0 10px}
+.next-action p{margin:3px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .sales-action-fields{display:grid;grid-template-columns:minmax(76px,auto) minmax(0,1fr);gap:5px 10px;margin:7px 0 8px;font-size:.88rem}
 .sales-action-fields dt{font-weight:700;color:var(--ink-2,#334155);margin:0}
 .sales-action-fields dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -880,29 +882,32 @@ function salesHistoryItem(request) {
 function renderSalesAction(it) {
   const latest = it.actions[0];
   const fields = Object.create(null);
-  for (const line of (latest?.shared || '').split(/\r?\n/)) {
-    const lineParts = line.match(/^\s*(?:[-*]\s*)?(증상|원인|조치|검증 결과|다음 단계)\s*[:：]\s*(.+)$/);
-    if (lineParts && !fields[lineParts[1]]) fields[lineParts[1]] = lineParts[2];
+  const names = {'증상':'issue','문의':'issue','원인':'cause','조치':'action','검증 결과':'verified','확인 결과':'verified','다음 단계':'next','다음에 할 일':'next'};
+  const other = [];
+  let field = '';
+  for (const raw of (latest?.shared || '').split(/\r?\n/)) {
+    const line=raw.trim();
+    const m = line.match(/^(?:[-*]\s*)?(증상|문의|원인|조치|검증 결과|확인 결과|다음 단계|다음에 할 일)\s*[:：]\s*(.*)$/);
+    if(m){field=names[m[1]];fields[field]=[fields[field],m[2].trim()].filter(Boolean).join('\n');}
+    else if (line && field) fields[field]=[fields[field],line].filter(Boolean).join('\n');
+    else if (line) other.push(line);
   }
-  const sentences = value => (value || '').split(/(?<=[.!?。])\s+|\r?\n/g).map(s=>s.trim()).filter(Boolean);
-  const current = sentences(latest?.shared);
-  const reason = current.concat(sentences(it.actions[1]?.shared), sentences(it.detail))
-    .find(s=>/인과.{0,15}(?:미확정|미확인)|원인.{0,16}(?:미확인|미확정|추정)/.test(s));
-  const verified = current.filter(s=>/컴파일.{0,8}(?:확인|통과)|(?:시험|테스트|실기).{0,12}(?:미실시|미확인|대기|아직)/.test(s)).join(' ');
+  const next=latest?.next || fields.next || (!latest ? it.next : '');
   const pairs = [
-    ['증상', fields['증상'] || it.title || '별도 기록 없음'],
-    ['원인', fields['원인'] || reason || '별도 기록 없음'],
-    ['조치', fields['조치'] || latest?.shared || '등록된 조치 없음'],
-    ['검증 결과', fields['검증 결과'] || verified || '별도 기록 없음'],
-    ['다음 단계', it.next || fields['다음 단계'] || '별도 기록 없음']
+    ['어떤 문제였나', fields.issue || it.title],
+    ['원인', fields.cause],
+    [fields.action ? '무엇을 했나' : '최근 기록', fields.action || other.join('\n')],
+    ['어디까지 확인했나', fields.verified]
   ];
   const past = it.actions.slice(1);
   return `<section class="sales-action-summary" aria-label="기술지원 조치 요약">
-    <div class="meta-line">${latest ? '최신 조치' + (it.day ? ' · ' + esc(it.day) : '') : '기술지원 요약'}</div>
-    <dl class="sales-action-fields">${pairs.map(([key,value])=>`<dt>${key}</dt><dd>${esc(value)}</dd>`).join('')}</dl>
+    <div class="next-action"><b>다음에 할 일</b><p>${esc(next || '다음 조치는 아직 기록되지 않았습니다.')}</p></div>
+    <div class="meta-line">${latest ? '최근 기록' + (it.day ? ' · ' + esc(it.day) : '') : '아직 조치가 등록되지 않았습니다.'}</div>
+    <dl class="sales-action-fields">${pairs.filter(([,value])=>value).map(([key,value])=>`<dt>${key}</dt><dd>${esc(value)}</dd>`).join('')}</dl>
+    ${fields.action && other.length ? `<details class="sales-action-previous"><summary>최근 기록의 추가 메모</summary><div class="item-body">${esc(other.join('\n'))}</div></details>` : ''}
     ${it.detail || past.length ? `<details class="sales-action-previous"><summary>${past.length ? '최초 문의 및 이전 조치 ' + past.length + '건' : '최초 문의'}</summary>
     ${it.detail ? `<div class="item-body"><b>최초 문의</b> ${esc(it.originalDay)}<br>${esc(it.detail)}</div>` : ''}
-    ${past.map(row=>`<div class="item-body"><b>${esc(salesActionDay(row.stamp) || '조치')}</b><br>${esc(row.shared)}${row.next ? '<br>다음 단계: ' + esc(row.next) : ''}</div>`).join('')}</details>` : ''}
+    ${past.map(row=>`<div class="item-body"><b>${esc(salesActionDay(row.stamp) || '조치')}</b><br>${esc(row.shared)}${row.next ? '<br>당시 다음 조치: ' + esc(row.next) : ''}</div>`).join('')}</details>` : ''}
   </section>`;
 }
 

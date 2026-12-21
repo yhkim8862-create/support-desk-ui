@@ -217,6 +217,17 @@ tr:last-child td { border-bottom: none; }
 
   <!-- 로그인 -->
   <div id="loginGate">
+     <details class="card" id="partnerReferenceGate"><summary>파트너 엔지니어 · 제품·자료</summary>
+      <p class="note">업체별 코드를 입력하면 제품·인증 자료만 열립니다. 기존 지원 이력 접근 권한은 변경되지 않습니다.</p>
+      <form id="partnerReferenceLogin">
+       <label for="partnerReferenceCode">업체 코드</label><input class="input" id="partnerReferenceCode" type="password" maxlength="128" autocomplete="off" required>
+       <button class="btn btn-primary" type="submit">제품·자료 열기</button>
+      </form>
+      <section id="partnerReferencePanel" hidden><h2>제품·인증 자료</h2><p>모델·품번과 인증 적용 범위를 확인하세요.</p>
+       <button id="partnerReferenceDownload" class="btn btn-primary" type="button">원본 자료 다운로드</button>
+       <button id="partnerReferenceLogout" class="btn" type="button">닫기</button>
+      </section><p class="note" role="status" id="partnerReferenceStatus"></p>
+     </details>
     <div class="banner">
       <p class="big">🔑 영업용 공용 코드 접속</p>
       <p class="sub2">영업 담당자는 공용 코드를 한 번만 입력하면<br>다음 접속부터 자동으로 이어집니다.</p>
@@ -364,6 +375,10 @@ tr:last-child td { border-bottom: none; }
         <div class="card">
           <div class="card-head"><h2>📦 Beijer 제품·자료</h2></div>
           <p class="note">Beijer Electronics 공식 사이트의 제품 페이지·문서·인증서 아카이브입니다. 새 창에서 열립니다.</p>
+          <div class="card"><div class="card-head"><h2>제품·인증 자료</h2></div>
+          <p class="note">제품 모델·품번과 인증서 원문의 적용 범위를 확인할 수 있습니다.</p>
+          <button class="btn btn-primary" type="button" onclick="downloadProductGuideForSales(this)">원본 자료 다운로드</button>
+          <p class="note" role="status" id="salesGuideStatus"></p></div>
           <div id="resList"></div>
         </div>
       </section>
@@ -1084,6 +1099,62 @@ async function loadHistory() {
       <div class="item-list">${items.length ? items.map(historyRow).join('') : '<div class="empty">기록이 없습니다.</div>'}</div>`;
   } catch (e) { box.innerHTML = ''; toast(e.message, true); }
 }
+
+// The new read-only operations must be registered in the authorized server deployment.
+// No data asset, code verifier, storage key or file URL is delivered in frontend source.
+async function saveProductReference(result) {
+  const decode=v=>Uint8Array.from(atob(v),c=>c.charCodeAt(0));
+  let gz;
+  if(result?.sealed && typeof result.sealed.payload==='string' && result.sealed.payload.length<=350000){
+    const {payload,iv,key}=result.sealed;
+    const k=await crypto.subtle.importKey('raw',decode(key),{name:'AES-GCM'},false,['decrypt']);
+    gz=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(iv)},k,decode(payload));
+  }else if(result && typeof result.gzipBase64==='string' && result.gzipBase64.length<=350000)gz=decode(result.gzipBase64);
+  else throw Error('자료를 열 수 없습니다.');
+  return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer().then(async bytes=>{
+    const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+    if(digest!=='0095d975b15a4228a2e943840ff0c4168ae349b308c00c6750fd2a0960492f68')throw Error('원본 자료가 일치하지 않습니다.');
+    const url=URL.createObjectURL(new Blob([bytes],{type:'text/html;charset=UTF-8'}));
+    const a=document.createElement('a');a.href=url;a.download='Beijer_제품_인증_기술참조.html';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+}
+async function downloadProductGuideForSales(button) {
+  const note=document.getElementById('salesGuideStatus');
+  button.disabled=true;
+  try{await saveProductReference(await callApi('productGuideDownload'));note.textContent='원본 자료를 내려받았습니다.';}
+  catch{note.textContent='자료를 열 수 없습니다. 로그인 상태를 확인해 주세요.';}
+  finally{button.disabled=false;}
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const form=document.getElementById('partnerReferenceLogin'),panel=document.getElementById('partnerReferencePanel'),note=document.getElementById('partnerReferenceStatus');
+  const input=document.getElementById('partnerReferenceCode');
+  let session=null;
+  const quit=()=>{session=null;input.value='';panel.hidden=true;form.hidden=false;note.textContent='';};
+  document.getElementById('partnerReferenceLogout').onclick=quit;
+  window.addEventListener('pagehide',quit);
+  const rpc=async (op,fields)=>{
+    const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op,input:fields})});
+    const data=await res.json();if(!res.ok||!data.ok)throw Error('접속을 확인해 주세요.');return data.data;
+  };
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const btn=form.querySelector('button');btn.disabled=true;
+    try{
+      const reply=await rpc('partnerGuideStart',{code:input.value});
+      if(!reply.session)throw Error('인증 실패');
+      session=reply.session;form.hidden=true;panel.hidden=false;note.textContent='';
+    }catch{note.textContent='업체 코드를 확인해 주세요.';}
+    finally{input.value='';btn.disabled=false;}
+  };
+  document.getElementById('partnerReferenceDownload').onclick=async e=>{
+    if(!session)return;
+    const btn=e.currentTarget;btn.disabled=true;
+    try{await saveProductReference(await rpc('partnerGuideDownload',{session}));note.textContent='원본 자료를 내려받았습니다.';}
+    catch{quit();note.textContent='다시 접속해 주세요.';}
+    finally{btn.disabled=false;}
+  };
+});
 
 /* ── 제품·자료 ── */
 function renderResources() {
